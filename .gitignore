@@ -1,0 +1,26 @@
+# Vercel
+.vercel
+
+# Temporary files
+.vercel-tmp/
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment variables
+.env
+.env.local
+
+# Dependencies
+node_modules/

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>问卷历史记录管理</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      overflow: hidden;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 40px;
+      text-align: center;
+    }
+
+    .header h1 {
+      font-size: 32px;
+      margin-bottom: 10px;
+    }
+
+    .header p {
+      opacity: 0.9;
+    }
+
+    .toolbar {
+      padding: 20px 40px;
+      background: #f5f5f5;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .toolbar-left {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .record-count {
+      font-size: 16px;
+      font-weight: 600;
+      color: #667eea;
+    }
+
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: #667eea;
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #5568d3;
+      transform: translateY(-2px);
+    }
+
+    .btn-danger {
+      background: #ff4d4f;
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background: #ff7875;
+    }
+
+    .btn-secondary {
+      background: white;
+      color: #667eea;
+      border: 2px solid #667eea;
+    }
+
+    .btn-secondary:hover {
+      background: #f0f4ff;
+    }
+
+    .search-box {
+      padding: 10px 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 14px;
+      width: 250px;
+    }
+
+    .search-box:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .table-container {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead {
+      background: #f5f5f5;
+    }
+
+    th {
+      padding: 16px;
+      text-align: left;
+      font-weight: 600;
+      color: #333;
+      border-bottom: 2px solid #e0e0e0;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 12px 16px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    tr:hover {
+      background: #fafafa;
+    }
+
+    .empty-state {
+      padding: 80px 40px;
+      text-align: center;
+      color: #999;
+    }
+
+    .empty-state-icon {
+      font-size: 64px;
+      margin-bottom: 20px;
+    }
+
+    .footer {
+      padding: 20px 40px;
+      text-align: center;
+      color: #999;
+      font-size: 14px;
+      border-top: 1px solid #e0e0e0;
+    }
+
+    @media (max-width: 768px) {
+      .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .toolbar-left {
+        flex-direction: column;
+      }
+
+      .search-box {
+        width: 100%;
+      }
+
+      table {
+        font-size: 12px;
+      }
+
+      th, td {
+        padding: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>📋 问卷历史记录管理</h1>
+      <p>查看、导出和管理所有提交的问卷数据</p>
+    </div>
+
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <span class="record-count">共 <strong id="recordCount">0</strong> 条记录</span>
+        <button class="btn btn-primary" onclick="exportToJSON()">📥 导出JSON</button>
+        <button class="btn btn-primary" onclick="exportToCSV()">📊 导出CSV</button>
+        <button class="btn btn-secondary" onclick="location.href='index.html'">← 返回问卷</button>
+      </div>
+      <div>
+        <input type="text" class="search-box" id="searchBox" placeholder="搜索年龄、性别..." oninput="filterRecords()">
+        <button class="btn btn-danger" onclick="clearAllRecords()">🗑️ 清空全部</button>
+      </div>
+    </div>
+
+    <div class="table-container">
+      <table id="historyTable">
+        <thead>
+          <tr>
+            <th>序号</th>
+            <th>提交时间</th>
+            <th>年龄</th>
+            <th>性别</th>
+            <th>职业</th>
+            <th>饮食习惯</th>
+            <th>化妆习惯</th>
+            <th>上镜需要</th>
+            <th>真实程度</th>
+            <th>颜色</th>
+            <th>切角形态</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <!-- 数据将在这里动态加载 -->
+        </tbody>
+      </table>
+    </div>
+
+    <div class="footer">
+      <p>提示：点击导出按钮可以将数据保存为文件，支持Excel打开</p>
+    </div>
+  </div>
+
+  <script src="survey.js"></script>
+  <script>
+    // 加载数据
+    function loadRecords() {
+      const history = JSON.parse(localStorage.getItem('surveyHistory') || '[]');
+      const tableBody = document.getElementById('tableBody');
+      const recordCount = document.getElementById('recordCount');
+
+      recordCount.textContent = history.length;
+
+      if (history.length === 0) {
+        tableBody.innerHTML = `
+          <tr>
+            <td colspan="12">
+              <div class="empty-state">
+                <div class="empty-state-icon">📭</div>
+                <div>暂无历史记录</div>
+                <div style="font-size: 14px; margin-top: 10px;">
+                  <a href="index.html" style="color: #667eea;">去填写问卷</a>
+                </div>
+              </div>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tableBody.innerHTML = history.map((record, index) => `
+        <tr>
+          <td>${history.length - index}</td>
+          <td>${formatTime(record.submitTime)}</td>
+          <td>${record.age || '-'}</td>
+          <td>${getGenderText(record.gender)}</td>
+          <td>${record.occupation || '-'}</td>
+          <td>${(record.habits || []).join(', ') || '-'}</td>
+          <td>${getMakeupText(record.makeup)}</td>
+          <td>${getCameraText(record.camera_need)}</td>
+          <td>${record.realism || '-'}</td>
+          <td>${record.color || '-'}</td>
+          <td>${record.corner_shape || '-'}</td>
+          <td>
+            <button class="btn btn-danger" style="padding: 6px 12px; font-size: 12px;" onclick="deleteRecord(${index})">
+              删除
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // 筛选记录
+    function filterRecords() {
+      const searchTerm = document.getElementById('searchBox').value.toLowerCase();
+      const history = JSON.parse(localStorage.getItem('surveyHistory') || '[]');
+
+      const filtered = history.filter(record => {
+        return (
+          (record.age && record.age.includes(searchTerm)) ||
+          (record.gender && getGenderText(record.gender).includes(searchTerm)) ||
+          (record.occupation && record.occupation.toLowerCase().includes(searchTerm))
+        );
+      });
+
+      const tableBody = document.getElementById('tableBody');
+      tableBody.innerHTML = filtered.map((record, index) => `
+        <tr>
+          <td>${index + 1}</td>
+          <td>${formatTime(record.submitTime)}</td>
+          <td>${record.age || '-'}</td>
+          <td>${getGenderText(record.gender)}</td>
+          <td>${record.occupation || '-'}</td>
+          <td>${(record.habits || []).join(', ') || '-'}</td>
+          <td>${getMakeupText(record.makeup)}</td>
+          <td>${getCameraText(record.camera_need)}</td>
+          <td>${record.realism || '-'}</td>
+          <td>${record.color || '-'}</td>
+          <td>${record.corner_shape || '-'}</td>
+          <td>
+            <button class="btn btn-danger" style="padding: 6px 12px; font-size: 12px;" onclick="deleteRecord(${history.indexOf(record)})">
+              删除
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // 删除单条记录
+    function deleteRecord(index) {
+      if (!confirm('确定要删除这条记录吗？')) return;
+
+      const history = JSON.parse(localStorage.getItem('surveyHistory') || '[]');
+      history.splice(index, 1);
+      localStorage.setItem('surveyHistory', JSON.stringify(history));
+
+      loadRecords();
+    }
+
+    // 清空所有记录
+    function clearAllRecords() {
+      if (!confirm('确定要清空所有历史记录吗？此操作不可恢复！')) return;
+
+      localStorage.removeItem('surveyHistory');
+      loadRecords();
+      alert('已清空所有记录');
+    }
+
+    // 页面加载时执行
+    window.addEventListener('DOMContentLoaded', loadRecords);
+  </script>
+</body>
+</html>
